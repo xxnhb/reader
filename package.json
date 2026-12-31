@@ -1,0 +1,10 @@
+{
+  "name": "moyue-reader",
+  "version": "1.0.0",
+  "private": true,
+  "description": "墨阅 · 本地 TXT 与网页正文离线阅读 PWA（含同源抓取通道）",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

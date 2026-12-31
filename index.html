@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="paper">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>墨阅 · 本地阅读</title>
+<meta name="theme-color" content="#F7F4EA" id="meta-theme-color">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="墨阅">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+</head>
+<body>
+
+<!-- ============ 书架 ============ -->
+<main id="shelf" class="screen">
+  <header class="shelf-head">
+    <div class="brand">
+      <h1>墨阅</h1>
+      <p id="shelf-sub">把想读的文字，收进自己的书架</p>
+    </div>
+    <div class="shelf-actions">
+      <button type="button" class="pill" id="btn-add-txt"><span>＋</span>TXT</button>
+      <button type="button" class="pill" id="btn-add-url"><span>⌁</span>链接</button>
+    </div>
+  </header>
+
+  <section id="shelf-grid" class="grid"></section>
+
+  <section id="shelf-empty" class="empty hidden">
+    <div class="empty-book">墨</div>
+    <h2>书架还是空的</h2>
+    <p>导入手机里的 TXT 文件，或粘贴一篇网页链接抓取正文，就可以离线阅读了。长按书架上的书可以重命名或删除。</p>
+    <div class="empty-cta">
+      <button type="button" class="btn-primary" id="btn-add-txt-empty">选择 TXT 文件</button>
+      <button type="button" class="btn-ghost" id="btn-add-url-empty">粘贴网页链接</button>
+    </div>
+  </section>
+
+  <input type="file" id="file-input" accept=".txt,text/plain,text/*" multiple hidden>
+</main>
+
+<!-- ============ 阅读器 ============ -->
+<main id="reader" class="screen hidden reading-paged" aria-hidden="true">
+  <div id="viewport">
+    <div id="reader-content"></div>
+  </div>
+
+  <header id="topbar" class="bar top">
+    <button type="button" class="icon-btn" id="btn-back" aria-label="返回书架">‹</button>
+    <div class="top-title" id="reader-title"></div>
+    <button type="button" class="icon-btn star" id="btn-bookmark-add" aria-label="添加书签">☆</button>
+  </header>
+
+  <footer id="bottombar" class="bar bottom">
+    <div class="progress-row">
+      <input type="range" id="page-slider" min="0" max="0" value="0" step="1" aria-label="阅读进度">
+    </div>
+    <div class="progress-text" id="progress-text">第 1/1 页 · 全书 0.0%</div>
+    <nav class="tools">
+      <button type="button" class="tool" id="btn-prev-ch">上一章</button>
+      <button type="button" class="tool" id="btn-toc">目录</button>
+      <button type="button" class="tool" id="btn-marks">书签</button>
+      <button type="button" class="tool" id="btn-settings">设置</button>
+      <button type="button" class="tool" id="btn-next-ch">下一章</button>
+    </nav>
+  </footer>
+</main>
+
+<!-- ============ 设置面板 ============ -->
+<section id="settings-sheet" class="sheet-wrap hidden">
+  <div class="sheet" role="dialog" aria-label="阅读设置">
+    <div class="sheet-grip"></div>
+
+    <div class="set-row">
+      <span class="set-label">字号</span>
+      <div class="stepper">
+        <button type="button" id="fs-dec" aria-label="减小字号">A－</button>
+        <b id="fs-val">19</b>
+        <button type="button" id="fs-inc" aria-label="增大字号">A＋</button>
+      </div>
+    </div>
+
+    <div class="set-row">
+      <span class="set-label">行距</span>
+      <input type="range" id="lh-range" min="1.3" max="2.3" step="0.1" aria-label="行距">
+      <b id="lh-val">1.9</b>
+    </div>
+
+    <div class="set-row">
+      <span class="set-label">字体</span>
+      <div class="seg" id="font-seg">
+        <button type="button" data-v="system">黑体</button>
+        <button type="button" data-v="song">宋体</button>
+        <button type="button" data-v="kai">楷体</button>
+      </div>
+    </div>
+
+    <div class="set-row">
+      <span class="set-label">背景</span>
+      <div class="themes" id="theme-row">
+        <button type="button" data-v="paper" style="--c:#F7F4EA" aria-label="纸白"></button>
+        <button type="button" data-v="sepia" style="--c:#EFE1C6" aria-label="米黄"></button>
+        <button type="button" data-v="green" style="--c:#CCE0CC" aria-label="护眼绿"></button>
+        <button type="button" data-v="blue" style="--c:#DDE7F0" aria-label="淡蓝"></button>
+        <button type="button" data-v="night" style="--c:#121316" aria-label="夜间"></button>
+      </div>
+    </div>
+
+    <div class="set-row">
+      <span class="set-label">翻页</span>
+      <div class="seg" id="mode-seg">
+        <button type="button" data-v="slide">平移</button>
+        <button type="button" data-v="fade">淡入</button>
+        <button type="button" data-v="none">直翻</button>
+        <button type="button" data-v="scroll">滚动</button>
+      </div>
+    </div>
+
+    <div class="set-row wake-row">
+      <div>
+        <span class="set-label">屏幕常亮</span>
+        <small>阅读时保持屏幕不自动熄灭。iOS 不允许网页修改系统「自动锁定」时间，这里用常亮代替；切到后台会自动失效，回前台恢复。</small>
+      </div>
+      <label class="switch"><input type="checkbox" id="wake-toggle"><i></i></label>
+    </div>
+
+    <div class="sheet-foot">
+      <button type="button" id="btn-reset-settings" class="act cancel">恢复默认设置</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 目录 ============ -->
+<section id="toc-sheet" class="sheet-wrap hidden">
+  <div class="sheet" role="dialog" aria-label="目录">
+    <div class="sheet-grip"></div>
+    <div class="sheet-head">
+      <b>目录</b><span id="toc-count"></span>
+      <button type="button" class="close" data-close>完成</button>
+    </div>
+    <ol id="toc-list"></ol>
+  </div>
+</section>
+
+<!-- ============ 书签 ============ -->
+<section id="marks-sheet" class="sheet-wrap hidden">
+  <div class="sheet" role="dialog" aria-label="书签">
+    <div class="sheet-grip"></div>
+    <div class="sheet-head">
+      <b>书签</b><span id="marks-count"></span>
+      <button type="button" class="close" data-close>完成</button>
+    </div>
+    <div id="marks-list"></div>
+  </div>
+</section>
+
+<!-- ============ 网页导入 ============ -->
+<section id="url-sheet" class="sheet-wrap hidden">
+  <div class="sheet" role="dialog" aria-label="导入网页">
+    <div class="sheet-grip"></div>
+    <div class="dlg-title">粘贴网页链接</div>
+    <div class="dlg-desc">自动提取该页面正文并存成离线文章。抓取会经过公共解析通道，部分网站有反爬或需要登录时可能失败。</div>
+    <input id="url-input" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://example.com/article/123">
+    <p id="url-status"></p>
+    <button type="button" id="url-go" class="sheet-btn">抓取正文</button>
+  </div>
+</section>
+
+<div id="sheet-root"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

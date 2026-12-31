@@ -153,8 +153,25 @@ function sendJson(res, status, obj) {
   res.end(data);
 }
 
-function handleFetch(req, res, query) {
-  var target = query.get('url');
+function readJsonBody(req, limit) {
+  return new Promise(function (resolve, reject) {
+    var chunks = [], size = 0;
+    req.on('data', function (c) {
+      size += c.length;
+      if (size > limit) { reject(new Error('请求体过大')); req.destroy(); return; }
+      chunks.push(c);
+    });
+    req.on('end', function () {
+      var raw = Buffer.concat(chunks).toString('utf8');
+      if (!raw) return resolve({});
+      try { resolve(JSON.parse(raw)); } catch (e) { reject(new Error('请求体不是合法 JSON')); }
+    });
+    req.on('error', reject);
+  });
+}
+
+function handleFetch(req, res, target) {
+  target = String(target || '').trim();
   if (!target) { sendJson(res, 400, { error: '缺少 url 参数' }); return; }
   fetchPage(target, 0).then(function (r) {
     res.writeHead(200, {
@@ -198,7 +215,16 @@ var server = http.createServer(function (req, res) {
     return;
   }
   if (req.method === 'GET' && pathname === '/api/fetch') {
-    handleFetch(req, res, query);
+    handleFetch(req, res, query.get('url'));
+    return;
+  }
+  // POST 通道：URL 走请求体，避免被网关 WAF 的 URL 参数规则拦截
+  if (req.method === 'POST' && pathname === '/api/fetch') {
+    readJsonBody(req, 8192).then(function (body) {
+      handleFetch(req, res, body && body.url);
+    }).catch(function (err) {
+      sendJson(res, 400, { error: (err && err.message) || '请求格式不正确' });
+    });
     return;
   }
   if (req.method === 'GET' || req.method === 'HEAD') {

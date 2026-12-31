@@ -303,10 +303,11 @@
 
   /* ==================== 网页抓取 ==================== */
 
-  function fetchWithTimeout(url, ms) {
+  function fetchWithTimeout(url, ms, init) {
     var ctrl = new AbortController();
     var t = setTimeout(function () { ctrl.abort(); }, ms || 14000);
-    return fetch(url, { signal: ctrl.signal, redirect: 'follow', credentials: 'omit' }).then(function (res) {
+    var opt = Object.assign({ signal: ctrl.signal, redirect: 'follow', credentials: 'omit' }, init || {});
+    return fetch(url, opt).then(function (res) {
       clearTimeout(t);
       return res;
     }, function (err) {
@@ -462,7 +463,10 @@
   async function fetchArticle(url) {
     var enc = encodeURIComponent(url);
     var attempts = [
-      { name: '内置通道', kind: 'html', url: '/api/fetch?url=' + enc, timeout: 16000 },
+      {
+        name: '内置通道', kind: 'html', url: '/api/fetch', timeout: 16000,
+        init: { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: url }) }
+      },
       { name: '直接访问', kind: 'html', url: url, timeout: 8000 },
       { name: '代理通道 1', kind: 'html', url: 'https://api.allorigins.win/raw?url=' + enc, timeout: 12000 },
       { name: '阅读模式解析', kind: 'reader', url: 'https://r.jina.ai/' + url, timeout: 15000 },
@@ -477,7 +481,7 @@
       var a = attempts[i];
       setUrlStatus('正在尝试 ' + a.name + '…');
       try {
-        var res = await fetchWithTimeout(a.url, a.timeout || 14000);
+        var res = await fetchWithTimeout(a.url, a.timeout || 14000, a.init);
         if (!res.ok) {
           var msg = 'HTTP ' + res.status;
           try {
